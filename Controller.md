@@ -119,27 +119,30 @@ class UserController extends BaseController
     {
         $form = new RegisterForm();
 
-        if ($this->request->isPost())
-        {
-            if ($form->isValid($this->request->getPost()) != false)
-            {
+        if ($this->request->isPost()) {
+            if (!$form->isValid($this->request->getPost())) {
+                foreach($form->getMessages() as $message) {
+                    $this->flash->error($message->getMessage());
+                }
+            } else {
                 $user = new User();
                 $user->assign(array(
-                        'name' => $this->request->getPost('name', 'striptags'),
-                        'email' => $this->request->getPost('email'),
-                        'password' => $this->security->hash($this->request->getPost('password')),
-                        'profiles_id' => 2
+                    'name' => $this->request->getPost('name', 'striptags'),
+                    'email' => $this->request->getPost('email'),
+                    'password' => $this->security->hash($this->request->getPost('password')),
+                    'group_id' => 2,
+                    'banned' => 0,
+                    'suspended' => 0
                 ));
 
-                if ($user->save())
-                {
-                    return $this->dispatcher->forward(array(
-                            'controller' => 'user',
-                            'action' => 'registerSuccess'
-                    ));
+                if (!$user->save()) {
+                    foreach($user->getMessages() as $message) {
+                        $this->flash->error($message->getMessage());
+                    }
+                } else {
+                    $this->view->disable();
+                    return $this->response->redirect($this->_activeLanguage.'/user/register');
                 }
-
-                $this->flash->error($user->getMessages());
             }
         }
 
@@ -285,6 +288,56 @@ class UserController extends BaseController
         $this->view->form = $form;
     }
 
+    /**
+     * Confirms an e-mail, if the user must change its password then changes it
+     */
+    public function confirmEmailAction($code, $email)
+    {
+        $confirmation = UserEmailConfirmations::findFirstByCode($code);
+
+        if (!$confirmation) {
+            $this->flash->error('Invalid or expired code');
+            return $this->dispatcher->forward(array(
+                'controller' => 'index',
+                'action' => 'index'
+            ));
+        }
+
+        if ($confirmation->getConfirmed() <> 0) {
+            $this->flash->notice('This account is already activated. You can login.');
+            return $this->dispatcher->forward(array(
+                'controller' => 'user',
+                'action' => 'login'
+            ));
+        }
+
+        $confirmation->setConfirmed(1);
+        $confirmation->user->setActive(1);
+
+        if (!$confirmation->save()) {
+
+            foreach ($confirmation->getMessages() as $message) {
+                $this->flash->error($message);
+            }
+
+            return $this->dispatcher->forward(array(
+                'controller' => 'index',
+                'action' => 'index'
+            ));
+        }
+
+        $this->auth->authUserById($confirmation->user->getId());
+
+        if ($confirmation->user->getMustChangePassword() == 1) {
+
+            $this->flash->success('The email was successfully confirmed. Now you must change your password');
+            return $this->response->redirect($this->_activeLanguage.'/user/changePassword');
+        }
+
+        $this->flash->success('The email was successfully confirmed');
+
+        return $this->response->redirect($this->_activeLanguage.'/user/profile');
+    }
 
     public function profileAction()
     {
