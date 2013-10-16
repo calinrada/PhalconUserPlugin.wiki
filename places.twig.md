@@ -1,4 +1,5 @@
-    <div class="form-group">
+```html 
+   <div class="form-group">
         <label class="col-lg-3 control-label">{{ t._('Home location') }}</label>
         <div class="col-lg-9">
             <input type="text" id="home_location" name="home_location" value="{{ location.home.name }}" class="form-control" placeholder="{{ t._('Home location') }}">
@@ -12,3 +13,4 @@
             <input type="hidden" name="current_location_id" value="{{ location.current.id }}" id="current_location_id" >
         </div>
     </div>
+```
