@@ -313,7 +313,7 @@ class UserController extends BaseController
         }
 
         $confirmation->setConfirmed(1);
-        $confirmation->user->setActive(1);
+        $confirmation->user->setStatus(1);
 
         if (!$confirmation->save()) {
 
