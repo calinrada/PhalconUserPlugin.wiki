@@ -8,6 +8,7 @@ namespace User\Controllers;
 use Phalcon\UserPlugin\Models\User\User;
 use Phalcon\UserPlugin\Models\User\UserResetPasswords;
 use Phalcon\UserPlugin\Models\User\UserPasswordChanges;
+use Phalcon\UserPlugin\Models\User\UserEmailConfirmations;
 
 use Phalcon\UserPlugin\Forms\User\LoginForm;
 use Phalcon\UserPlugin\Forms\User\RegisterForm;
